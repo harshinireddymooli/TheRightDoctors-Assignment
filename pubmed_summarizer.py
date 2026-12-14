@@ -61,20 +61,32 @@ def load_articles():
 # CLEAN ARTICLE DATA
 # ==========================================
 
+
 def clean_article(article):
 
     if not isinstance(article, dict):
         return None, "Invalid article format."
 
-    article_id = article.get("id", "Unknown")
+    # Clean article ID
+    article_id = article.get("id")
+    if article_id is None or not str(article_id).strip():
+        article_id = "Unknown"
+    else:
+        article_id = str(article_id).strip()
 
+    # Clean title
     title = (
         article.get("ArticleTitle")
         or article.get("title")
         or article.get("article_title")
-        or "Title unavailable"
     )
 
+    if not isinstance(title, str) or not title.strip():
+        title = "Title unavailable"
+    else:
+        title = title.strip()
+
+    # Extract abstract
     abstract = (
         article.get("abstract_text")
         or article.get("Abstract")
@@ -82,17 +94,11 @@ def clean_article(article):
         or article.get("abstractText")
     )
 
-    authors = (
-        article.get("authorList")
-        or article.get("authors")
-        or []
-    )
-
     if not isinstance(abstract, str) or not abstract.strip():
         return None, "Missing or invalid abstract."
 
-    if not isinstance(title, str):
-        title = "Title unavailable"
+    # Clean authors
+    authors = article.get("authorList") or article.get("authors") or []
 
     if isinstance(authors, str):
         authors = [authors]
@@ -100,13 +106,18 @@ def clean_article(article):
     if not isinstance(authors, list):
         authors = []
 
+    authors = [
+        author.strip()
+        for author in authors
+        if isinstance(author, str) and author.strip()
+    ]
+
     return {
-        "id": str(article_id),
-        "title": title.strip(),
+        "id": article_id,
+        "title": title,
         "abstract": abstract.strip(),
         "authors": authors
     }, None
-
 
 # ==========================================
 # SUMMARIZE ARTICLE USING AI API
