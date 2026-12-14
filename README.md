@@ -348,7 +348,20 @@ These settings reduce memory pressure but do not guarantee OOM prevention. Valid
 
 
 
-The deployment command is a proposed configuration and has not been executed on the company's DGX Spark. The actual model checkpoint, container image compatibility, and server configuration must be confirmed on the target machine.
+### Important validation note
 
+This deployment configuration is based on the official vLLM Llama 3.3 70B Blackwell recipe and NVIDIA's DGX Spark vLLM deployment guidance.
+
+The NVFP4 checkpoint is selected to reduce model-weight memory requirements. Conservative context-length, concurrency, and batch-token limits are used to reduce additional memory pressure.
+
+However, this exact Llama 3.3 70B configuration has not been tested on the target DGX Spark. The official vLLM recipe's demonstrated hardware results are not a guarantee of compatibility or performance on DGX Spark.
+
+Before production deployment, validate:
+- DGX Spark memory capacity and available unified memory.
+- ARM64 container and CUDA compatibility.
+- NVFP4 checkpoint loading with the selected vLLM version.
+- Startup memory usage and inference under the expected workload.
+
+The 0.80 memory-utilization setting and other limits are starting values, not guarantees against OOM errors.
 
 
