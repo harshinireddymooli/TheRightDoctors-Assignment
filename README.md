@@ -250,3 +250,105 @@ The DGX Spark and vLLM deployment configuration must be matched to the actual mo
 
 
 
+\## DGX Spark Deployment (vLLM)
+
+
+
+\### Deployment assumptions
+
+
+
+The following configuration is a proposed starting point for a 128 GB NVIDIA DGX Spark using an NVFP4-quantized Llama 3.3 70B checkpoint. It must be validated against the installed DGX OS, vLLM version, model availability, and hardware.
+
+
+
+\### Docker deployment
+
+
+
+```bash
+
+export MODEL=nvidia/Llama-3.3-70B-Instruct-FP4
+
+
+
+docker pull --platform linux/aarch64 vllm/vllm-openai:v0.12.0
+
+
+
+docker run -d \\
+
+&#x20; --name llama33-70b \\
+
+&#x20; --restart unless-stopped \\
+
+&#x20; --gpus all \\
+
+&#x20; --ipc=host \\
+
+&#x20; --ulimit memlock=-1 \\
+
+&#x20; --ulimit stack=67108864 \\
+
+&#x20; -p 8000:8000 \\
+
+&#x20; -v "$HOME/.cache/huggingface:/root/.cache/huggingface" \\
+
+&#x20; vllm/vllm-openai:v0.12.0 \\
+
+&#x20; vllm serve "$MODEL" \\
+
+&#x20;   --host 0.0.0.0 \\
+
+&#x20;   --port 8000 \\
+
+&#x20;   --served-model-name meta-llama/Llama-3.3-70B-Instruct \\
+
+&#x20;   --dtype auto \\
+
+&#x20;   --kv-cache-dtype fp8 \\
+
+&#x20;   --tensor-parallel-size 1 \\
+
+&#x20;   --max-model-len 4096 \\
+
+&#x20;   --max-num-seqs 1 \\
+
+&#x20;   --max-num-batched-tokens 2048 \\
+
+&#x20;   --gpu-memory-utilization 0.80
+
+```
+
+
+
+\### OOM prevention strategy
+
+
+
+\- Use a quantized NVFP4 checkpoint instead of loading the full-precision 70B model.
+
+\- Limit maximum context length to 4096 tokens.
+
+\- Limit concurrent sequences to one.
+
+\- Limit batched tokens to 2048.
+
+\- Set GPU memory utilization to 0.80, leaving some memory headroom.
+
+\- Monitor memory consumption and server logs during startup and inference.
+
+
+
+These settings reduce memory pressure but do not guarantee OOM prevention. Validate model compatibility, available unified memory, and vLLM support before production use.
+
+
+
+\### Important validation note
+
+
+
+The deployment command is a proposed configuration and has not been executed on the company's DGX Spark. The actual model checkpoint, container image compatibility, and server configuration must be confirmed on the target machine.
+
+
+
